@@ -8,16 +8,33 @@ Find the one record where a number became a string. Turn a mixed field into two 
 
 ![Two mixed JSON types reduced to a pair of synthetic records](assets/demo.gif)
 
+[Open the interactive report](https://xrs0.github.io/typewit/) · [Download binaries](https://github.com/XRS0/typewit/releases/latest)
+
 ## Install
 
 [Download a release binary](https://github.com/XRS0/typewit/releases/latest) or install with Go 1.23 or later.
 
 ```sh
-go install github.com/XRS0/typewit@v0.1.0
+go install github.com/XRS0/typewit@v0.2.0
 typewit --demo
 ```
 
 To build from a checkout, use `go build -o typewit .` and `./typewit --demo`.
+
+## Offline report
+
+```sh
+typewit --demo --html --repro /price > demo.html
+typewit --html events.jsonl > report.html
+```
+
+Open the file in a browser. Press `/` to filter rows, switch between the table and text, or save the visible results. The report embeds its own styles, scripts and [fonts](assets/FONTS.txt). It runs offline without a local server.
+
+With both `--html` and `--repro`, the two synthetic records are embedded in the page. Choose **Save JSONL** for the pair alone. The source values stay out of the report. Field names are preserved.
+
+The usual exit codes still apply. A finding can produce a complete report and a nonzero exit code. Review the contents before sharing. Terminal emphasis on macOS and Linux respects `NO_COLOR` and is disabled when output is redirected.
+
+[![Interactive report with a searchable table](assets/report.png)](https://xrs0.github.io/typewit/)
 
 ## See it in four rows
 

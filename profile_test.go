@@ -98,3 +98,30 @@ func TestLineLimit(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestConflictReportRows(t *testing.T) {
+	p, err := analyze(strings.NewReader(demoData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := p.web(p.conflicts(), true)
+	if !report.Demo || len(report.Rows) != 2 || report.Sample != "" {
+		t.Fatalf("unexpected report %+v", report)
+	}
+	if got := report.Rows[1]; !reflect.DeepEqual(got, []string{"/price", "number × 2  |  string × 1", "1", "1, 3"}) {
+		t.Errorf("wrong price details: %q", got)
+	}
+}
+
+func TestReproHTMLIsOneDocument(t *testing.T) {
+	t.Setenv("TERM", "xterm-256color")
+	var out, diagnostics bytes.Buffer
+	rc := run([]string{"--html", "--repro", "/price", "-"}, strings.NewReader(strings.ReplaceAll(demoData, "free", "never-include-this-record-value")), &out, &diagnostics)
+	if rc != 0 || diagnostics.Len() != 0 {
+		t.Fatalf("exit %d: %s", rc, diagnostics.String())
+	}
+	doc := strings.ToLower(out.String())
+	if !strings.Contains(doc, "<html") || !strings.HasSuffix(strings.TrimSpace(doc), "</html>") || strings.Contains(doc, "\x1b") || strings.Contains(doc, "never-include-this-record-value") {
+		t.Fatal("expected a single plain HTML report without original values")
+	}
+}

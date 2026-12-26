@@ -39,20 +39,44 @@ func printable(path string) string {
 	return path
 }
 
+func (p *profile) cells(path string) []string {
+	f := p.fields[path]
+	var counts, lines []string
+	for _, k := range f.types() {
+		counts = append(counts, fmt.Sprintf("%s × %d", kinds[k], f[k].total))
+		lines = append(lines, strconv.Itoa(f[k].first))
+	}
+	return []string{printable(path), strings.Join(counts, "  |  "), strconv.Itoa(f[null].total), strings.Join(lines, ", ")}
+}
+
+func (p *profile) web(paths []string, demo bool) webReport {
+	report := webReport{
+		Tool: "typewit", Title: "Type conflicts", Context: fmt.Sprintf("%d records  ·  %d paths", p.rows, len(p.fields)),
+		Summary: fmt.Sprintf("%d conflicting paths", len(paths)), Demo: demo,
+		Columns: []string{"Pointer", "Observed types", "Nulls", "First lines"},
+	}
+	if len(paths) == 1 {
+		report.Summary = "1 conflicting path"
+	}
+	for _, path := range paths {
+		report.Rows = append(report.Rows, p.cells(path))
+	}
+	return report
+}
+
 func (p *profile) render(out io.Writer, paths []string) error {
+	style := terminalStyle(out)
 	report := bufio.NewWriter(out)
-	fmt.Fprintf(report, "typewit  ·  %d records  ·  %d paths  ·  %d conflicts\n", p.rows, len(p.fields), len(paths))
+	dot := "  " + style.gray + "·" + style.reset + "  "
+	fmt.Fprintf(report, "%stypewit%s%s%d records%s%d paths%s%s%d conflicts%s\n", style.bold, style.reset, dot, p.rows, dot, len(p.fields), dot, style.bold, len(paths), style.reset)
 	if len(paths) > 0 {
+		// Write the ANSI opening outside the table and reset at the end of
+		// the last column, so the control sequences don't affect alignment.
+		fmt.Fprint(report, "\n", style.gray)
 		tab := tabwriter.NewWriter(report, 0, 0, 3, ' ', 0)
-		fmt.Fprintln(tab, "\nPOINTER\tOBSERVED TYPES\tNULLS\tFIRST LINES")
+		fmt.Fprintln(tab, "POINTER\tOBSERVED TYPES\tNULLS\tFIRST LINES"+style.reset)
 		for _, path := range paths {
-			f := p.fields[path]
-			var counts, lines []string
-			for _, k := range f.types() {
-				counts = append(counts, fmt.Sprintf("%s × %d", kinds[k], f[k].total))
-				lines = append(lines, strconv.Itoa(f[k].first))
-			}
-			fmt.Fprintf(tab, "%s\t%s\t%d\t%s\n", printable(path), strings.Join(counts, "  |  "), f[null].total, strings.Join(lines, ", "))
+			fmt.Fprintln(tab, strings.Join(p.cells(path), "\t"))
 		}
 		if err := tab.Flush(); err != nil {
 			return err

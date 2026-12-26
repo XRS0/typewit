@@ -16,9 +16,11 @@ Usage:
   typewit -                         Read stdin
   typewit --repro /price events.jsonl
   typewit --demo [--repro /a~1b]
+  typewit --demo --html --repro /price > report.html
 
 Flags precede the input. --repro writes two synthetic JSON objects to
 stdout, keeping only the requested key path. The report goes to stderr.
+--html sends the report and any requested sample to stdout as one HTML file.
 Exit: 0 clean or successful demo/repro, 1 conflicts, 2 error.
 `
 
@@ -32,6 +34,7 @@ func run(args []string, stdin io.Reader, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("typewit", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	fs.Usage = func() { fmt.Fprint(errOut, usage) }
+	html := fs.Bool("html", false, "write a standalone HTML report to stdout")
 	demo := fs.Bool("demo", false, "use four built-in records")
 	var path string
 	fs.Func("repro", "JSON Pointer for the synthetic records", func(s string) error {
@@ -71,18 +74,34 @@ func run(args []string, stdin io.Reader, out, errOut io.Writer) int {
 	if err != nil {
 		return fail(err)
 	}
-	report := out
-	if path != "" {
-		report = errOut
-	}
 	conflicts := stats.conflicts()
-	if err := stats.render(report, conflicts); err != nil {
-		return fail(err)
-	}
-	if path != "" {
-		if err := stats.reproduce(out, path); err != nil {
+	if *html {
+		report := stats.web(conflicts, *demo)
+		if path != "" {
+			var sample strings.Builder
+			if err := stats.reproduce(&sample, path); err != nil {
+				return fail(err)
+			}
+			report.Sample = strings.TrimSuffix(sample.String(), "\n")
+		}
+		if err := writeHTML(out, report); err != nil {
 			return fail(err)
 		}
+	} else {
+		dest := out
+		if path != "" {
+			dest = errOut
+		}
+		if err := stats.render(dest, conflicts); err != nil {
+			return fail(err)
+		}
+		if path != "" {
+			if err := stats.reproduce(out, path); err != nil {
+				return fail(err)
+			}
+		}
+	}
+	if path != "" {
 		return 0
 	}
 	if len(conflicts) > 0 && !*demo {
