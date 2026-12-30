@@ -2,7 +2,7 @@
 
 <h3 align="center">Where did a number become a string?</h3>
 
-<p align="center"><strong><a href="https://xrs0.github.io/typewit/">Open report</a></strong> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/profile.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/latest">Binaries</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/tag/v0.3.0">v0.3.0</a></p>
+<p align="center"><strong><a href="https://xrs0.github.io/typewit/">Open report</a></strong> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/download/v0.3.0/typewit.html">Offline HTML</a> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/profile.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/tag/v0.3.0">Binaries v0.3.0</a></p>
 
 Scan JSON Lines once to find the first example of each type. Export a pair of synthetic records that preserve the field path and replace the original values.
 
