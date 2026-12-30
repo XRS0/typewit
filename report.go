@@ -39,44 +39,72 @@ func printable(path string) string {
 	return path
 }
 
-func (p *profile) cells(path string) []string {
-	f := p.fields[path]
+func (v fieldSelection) columns() []string {
+	fields := []string{"Pointer", "Observed types", "Nulls"}
+	if v.all {
+		fields = append(fields, "Missing")
+	}
+	return append(fields, "First lines")
+}
+
+func (v fieldSelection) cells(path string) []string {
+	f := v.fields[path]
 	var counts, lines []string
 	for _, k := range f.types() {
 		counts = append(counts, fmt.Sprintf("%s × %d", kinds[k], f[k].total))
 		lines = append(lines, strconv.Itoa(f[k].first))
 	}
-	return []string{printable(path), strings.Join(counts, "  |  "), strconv.Itoa(f[null].total), strings.Join(lines, ", ")}
+	if len(counts) == 0 {
+		counts = []string{"null only"}
+		lines = []string{"—"}
+	}
+	cells := []string{printable(path), strings.Join(counts, "  |  "), strconv.Itoa(f[null].total)}
+	if v.all {
+		cells = append(cells, strconv.Itoa(v.rows-f.present()))
+	}
+	return append(cells, strings.Join(lines, ", "))
 }
 
-func (p *profile) web(paths []string, demo bool) webReport {
-	report := webReport{
-		Tool: "typewit", Title: "Type conflicts", Context: fmt.Sprintf("%d records  ·  %d paths", p.rows, len(p.fields)),
-		Summary: fmt.Sprintf("%d conflicting paths", len(paths)), Demo: demo,
-		Columns: []string{"Pointer", "Observed types", "Nulls", "First lines"},
+func label(n int, noun string) string {
+	if n != 1 {
+		noun += "s"
 	}
-	if len(paths) == 1 {
-		report.Summary = "1 conflicting path"
+	return strconv.Itoa(n) + " " + noun
+}
+
+func (v fieldSelection) web(demo bool) webReport {
+	report := webReport{Tool: "typewit", Title: "Type conflicts", Demo: demo,
+		Context: label(v.rows, "record") + "  ·  " + label(v.matched, "path"),
+		Summary: label(v.conflicts, "conflicting path"), Columns: v.columns()}
+	if v.all {
+		report.Title = "Field profile"
 	}
-	for _, path := range paths {
-		report.Rows = append(report.Rows, p.cells(path))
+	if v.scope != "" {
+		report.Context += "  ·  under " + printable(v.scope)
+	}
+
+	for _, path := range v.paths {
+		report.Rows = append(report.Rows, v.cells(path))
 	}
 	return report
 }
 
-func (p *profile) render(out io.Writer, paths []string) error {
+func (v fieldSelection) render(out io.Writer) error {
 	style := terminalStyle(out)
 	report := bufio.NewWriter(out)
 	dot := "  " + style.gray + "·" + style.reset + "  "
-	fmt.Fprintf(report, "%stypewit%s%s%d records%s%d paths%s%s%d conflicts%s\n", style.bold, style.reset, dot, p.rows, dot, len(p.fields), dot, style.bold, len(paths), style.reset)
-	if len(paths) > 0 {
-		// Write the ANSI opening outside the table and reset at the end of
-		// the last column, so the control sequences don't affect alignment.
+	fmt.Fprint(report, style.bold, "typewit", style.reset, dot, label(v.rows, "record"), dot, label(v.matched, "path"), dot, style.bold, label(v.conflicts, "conflict"), style.reset)
+	if v.scope != "" {
+		fmt.Fprintf(report, "%sunder %s", dot, printable(v.scope))
+	}
+	fmt.Fprintln(report)
+	if len(v.paths) > 0 {
+		// Keep ANSI spans outside the measured columns.
 		fmt.Fprint(report, "\n", style.gray)
 		tab := tabwriter.NewWriter(report, 0, 0, 3, ' ', 0)
-		fmt.Fprintln(tab, "POINTER\tOBSERVED TYPES\tNULLS\tFIRST LINES"+style.reset)
-		for _, path := range paths {
-			fmt.Fprintln(tab, strings.Join(p.cells(path), "\t"))
+		fmt.Fprintln(tab, strings.ToUpper(strings.Join(v.columns(), "\t"))+style.reset)
+		for _, path := range v.paths {
+			fmt.Fprintln(tab, strings.Join(v.cells(path), "\t"))
 		}
 		if err := tab.Flush(); err != nil {
 			return err

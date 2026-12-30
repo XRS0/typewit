@@ -53,15 +53,50 @@ func (f *field) types() []kind {
 	return list
 }
 
-func (p *profile) conflicts() []string {
-	var result []string
+// A field is present at most once per object, including explicit null.
+func (f *field) present() int {
+	total := 0
+	for _, c := range f {
+		total += c.total
+	}
+	return total
+}
+
+type fieldSelection struct {
+	*profile
+	scope     string
+	all       bool
+	paths     []string
+	matched   int
+	conflicts int
+}
+
+func inScope(path, scope string) bool {
+	return scope == "" || path == scope || strings.HasPrefix(path, scope+"/")
+}
+
+// Select after reading so the same counts support text, JSON, HTML and repro.
+// A missing parent also makes a nested pointer absent in that record.
+func (p *profile) selectFields(scope string, all bool) (fieldSelection, error) {
+	v := fieldSelection{profile: p, scope: scope, all: all}
+	if scope != "" && p.fields[scope] == nil {
+		return v, fmt.Errorf("unknown scope %s", printable(scope))
+	}
 	for path, f := range p.fields {
-		if len(f.types()) >= 2 {
-			result = append(result, path)
+		if !inScope(path, scope) {
+			continue
+		}
+		v.matched++
+		conflict := len(f.types()) >= 2
+		if conflict {
+			v.conflicts++
+		}
+		if conflict || all {
+			v.paths = append(v.paths, path)
 		}
 	}
-	sort.Strings(result)
-	return result
+	sort.Strings(v.paths)
+	return v, nil
 }
 
 func classify(v any) kind {

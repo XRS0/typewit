@@ -1,0 +1,94 @@
+{
+    "schema": "typewit/v1",
+    "demo": false,
+    "all": true,
+    "scope": "/order",
+    "records": 5,
+    "paths": 5,
+    "conflicts": 1,
+    "fields": [
+        {
+            "pointer": "/order",
+            "present": 4,
+            "missing": 1,
+            "nulls": 0,
+            "conflict": false,
+            "types": [
+                {
+                    "type": "object",
+                    "count": 4,
+                    "first_line": 1
+                }
+            ]
+        },
+        {
+            "pointer": "/order/currency",
+            "present": 3,
+            "missing": 2,
+            "nulls": 0,
+            "conflict": false,
+            "types": [
+                {
+                    "type": "string",
+                    "count": 3,
+                    "first_line": 1
+                }
+            ]
+        },
+        {
+            "pointer": "/order/discount",
+            "present": 1,
+            "missing": 4,
+            "nulls": 1,
+            "first_null": 1,
+            "conflict": false,
+            "types": []
+        },
+        {
+            "pointer": "/order/notes",
+            "present": 1,
+            "missing": 4,
+            "nulls": 0,
+            "conflict": false,
+            "types": [
+                {
+                    "type": "array",
+                    "count": 1,
+                    "first_line": 3
+                }
+            ]
+        },
+        {
+            "pointer": "/order/price",
+            "present": 4,
+            "missing": 1,
+            "nulls": 1,
+            "first_null": 2,
+            "conflict": true,
+            "types": [
+                {
+                    "type": "number",
+                    "count": 2,
+                    "first_line": 1
+                },
+                {
+                    "type": "string",
+                    "count": 1,
+                    "first_line": 3
+                }
+            ]
+        }
+    ],
+    "example": [
+        {
+            "order": {
+                "price": 0
+            }
+        },
+        {
+            "order": {
+                "price": "x"
+            }
+        }
+    ]
+}

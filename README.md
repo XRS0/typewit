@@ -1,25 +1,61 @@
-![Two tiny records expose a field with competing JSON types](assets/cover.webp)
+[![typewit — A prism separates a beam into rows of colored solids](assets/cover.webp)](https://xrs0.github.io/typewit/)
 
-# typewit
+<h3 align="center">Where did a number become a string?</h3>
 
-Find the one record where a number became a string. Turn a mixed field into two tiny synthetic records for a bug report.
+<p align="center"><strong><a href="https://xrs0.github.io/typewit/">Open report</a></strong> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="examples/profile.json">Sample JSON</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/latest">Binaries</a> &nbsp; · &nbsp; <a href="https://github.com/XRS0/typewit/releases/tag/v0.3.0">v0.3.0</a></p>
 
-**typewit** reads one JSON object per line, keeps type counts and reports the first line for each type. It can read a file or a pipe in a single pass.
+Scan JSON Lines once to find the first example of each type. Export a pair of synthetic records that preserve the field path and replace the original values.
 
-![Two mixed JSON types reduced to a pair of synthetic records](assets/demo.gif)
-
-[Open the interactive report](https://xrs0.github.io/typewit/) · [Download binaries](https://github.com/XRS0/typewit/releases/latest)
+[![A mixed price field becomes two tiny synthetic records in the terminal.](assets/terminal.gif)](https://xrs0.github.io/typewit/)
 
 ## Install
 
 [Download a release binary](https://github.com/XRS0/typewit/releases/latest) or install with Go 1.23 or later.
 
 ```sh
-go install github.com/XRS0/typewit@v0.2.0
-typewit --demo
+go install github.com/XRS0/typewit@v0.3.0
+typewit --demo --all --repro /price
 ```
 
 To build from a checkout, use `go build -o typewit .` and `./typewit --demo`.
+
+## Missing, null or mixed?
+
+The [orders fixture](examples/orders.jsonl) has five records. One has no order at all. A second source field changes type outside the order.
+
+```sh
+typewit --all --under /order examples/orders.jsonl
+```
+
+```text
+POINTER           OBSERVED TYPES              NULLS   MISSING   FIRST LINES
+/order            object × 4                  0       1         1
+/order/currency   string × 3                  0       2         1
+/order/discount   null only                   1       4         —
+/order/notes      array × 1                   0       4         3
+/order/price      number × 2  |  string × 1   1       1         1, 3
+```
+
+`/order/price` has two numbers, one string and one explicit null. The fifth row lacks the parent object, so the child counts as missing. `/order/discount` only ever held null. Its absence in four rows is useful data even though it has no conflict.
+
+| Option | What changes |
+| --- | --- |
+| `--all` | Include stable and null-only paths. Show missing counts. |
+| `--under /order` | Report only this pointer and its descendants. A sibling like `/orders` stays out. |
+| `--json` | Write one structured document. Use separately from `--html`. |
+| `--repro /order/price` | Build a pair with synthetic values. The pointer must fall inside the requested scope. |
+
+Only non-null type changes affect the conflict count. Filtering also scopes the exit code. A scope absent from the entire input is an error, so a typo cannot silently produce a clean report. The input still goes through full validation.
+
+## JSON for scripts
+
+```sh
+typewit --json --all --under /order --repro /order/price examples/orders.jsonl > profile.json
+jq '.fields[] | select(.missing > 0) | {pointer, nulls, missing}' profile.json
+jq -c '.example[]' profile.json > pair.jsonl
+```
+
+The [sample document](examples/profile.json) shows `typewit/v1`. Each pointer includes `present`, `missing`, `nulls`, an optional `first_null`, a conflict flag, and non-null types in first-seen order. `present` includes explicit nulls, and `present + missing` equals the number of input records. A requested synthetic pair is embedded under `example`. The document never copies input values. It retains field names.
 
 ## Offline report
 
@@ -48,7 +84,7 @@ POINTER   OBSERVED TYPES             NULLS   FIRST LINES
 /price    number × 2  |  string × 1    1       1, 3
 ```
 
-The first occurrence of each type determines the order. The first number for `/price` is on line 1, the first string on line 3. Nulls get their own count. Missing keys contribute nothing.
+The first occurrence of each type determines the order. The first number for `/price` is on line 1, the first string on line 3. Nulls get their own count. Missing keys contribute only to the missing count.
 
 ## Extract a tiny example
 
@@ -56,7 +92,7 @@ The first occurrence of each type determines the order. The first number for `/p
 typewit --demo --repro /price > pair.jsonl
 ```
 
-The report goes to stderr. Only the following records go to stdout.
+In plain text mode, the report goes to stderr. Only the following records go to stdout.
 
 ```jsonl
 {"price":0}
@@ -81,7 +117,7 @@ Flags come before the filename. Paths use JSON Pointer syntax. Use `~1` for a li
 | Exit | Meaning |
 | --- | --- |
 | 0 | No conflicts, successful reproduction, help or demo |
-| 1 | At least one conflict in ordinary report mode |
+| 1 | At least one conflict in scope, including JSON or HTML report mode |
 | 2 | Invalid input, I/O error, size limit, bad pointer or requested path without a conflict |
 
 ## Scope and limits

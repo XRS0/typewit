@@ -18,7 +18,11 @@ func TestCountsAndPointers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := p.conflicts(); !reflect.DeepEqual(got, []string{"/a~1b/~0k", "/price"}) {
+	selection, err := p.selectFields("", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := selection.paths; !reflect.DeepEqual(got, []string{"/a~1b/~0k", "/price"}) {
 		t.Fatal(got)
 	}
 	f := p.fields["/price"]
@@ -104,7 +108,11 @@ func TestConflictReportRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	report := p.web(p.conflicts(), true)
+	selection, err := p.selectFields("", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := selection.web(true)
 	if !report.Demo || len(report.Rows) != 2 || report.Sample != "" {
 		t.Fatalf("unexpected report %+v", report)
 	}

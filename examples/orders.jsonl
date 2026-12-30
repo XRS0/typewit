@@ -1,0 +1,5 @@
+{"order":{"price":19,"currency":"EUR","discount":null},"source":"shop"}
+{"order":{"price":null,"currency":"EUR"},"source":1}
+{"order":{"price":"free","currency":"USD","notes":[]},"source":"shop"}
+{"order":{"price":26},"source":"shop"}
+{"source":"store"}
